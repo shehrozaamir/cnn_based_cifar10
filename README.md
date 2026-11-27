@@ -1,64 +1,110 @@
-# 🧠 CIFAR-10 Vision AI - CNN Image Classification System
+# CIFAR-10 Vision AI
 
-A production-ready Deep Learning Computer Vision web application powered by **TensorFlow / Keras Convolutional Neural Network (CNN)** and **FastAPI**, with a responsive Cyberpunk & Glassmorphism UI.
+A CNN-based image classifier trained on CIFAR-10 with TensorFlow/Keras, served through a **FastAPI** backend and an interactive web UI for real-time predictions.
 
----
+The project also compares three model families on the same data: **Perceptron vs ANN vs CNN**, to show why convolutional layers matter for images.
 
-## 🚀 Key Features
-
-- **Convolutional Neural Network (CNN)**:
-  - Input: `32x32x3` RGB image
-  - Convolution + ReLU + MaxPooling2D layers for hierarchical feature extraction
-  - Fully Connected Dense layer with Dropout (0.5) for regularization
-  - Softmax classification across **10 CIFAR-10 categories**:
-    - ✈️ Airplane, 🚗 Automobile, 🐦 Bird, 🐱 Cat, 🦌 Deer, 🐶 Dog, 🐸 Frog, 🐴 Horse, 🚢 Ship, 🚚 Truck
-- **FastAPI Asynchronous Backend**:
-  - High-performance image ingestion via `/predict` endpoint
-  - Real-time tensor downscaling (32×32) and normalization
-  - Ranked probability distributions and inference latency tracking
-- **Modern Glassmorphic UI**:
-  - Interactive Drag & Drop image upload zone
-  - **Clipboard image paste support (Ctrl+V)**
-  - Dual Preview: Original High-Res vs. 32×32 Pixelated CNN Input Tensor
-  - One-click Preset Samples for immediate testing without local files
-  - Live animated softmax probability bars with glowing hero cards
+**CNN test accuracy: ~65.8%** (random guess = 10%)
 
 ---
 
-## 🛠️ Local Development & Testing
+## Features
 
-### 1. Install Dependencies
+- Upload any image and get the predicted class with a confidence score
+- Softmax probability distribution across all 10 classes
+- Shows the 32x32 pixelated tensor the model actually sees
+- Side-by-side comparison of Perceptron, ANN and CNN
+- Training/validation accuracy and loss plots
+
+## Dataset
+
+[CIFAR-10](https://www.kaggle.com/datasets/ayush1220/cifar10): 60,000 colour images (32x32x3 RGB) in 10 classes:
+
+`airplane` `automobile` `bird` `cat` `deer` `dog` `frog` `horse` `ship` `truck`
+
+> The dataset is **not included** in this repo because of its size.
+
+## Results
+
+| Model | Test Accuracy |
+|---|---|
+| Perceptron (single Dense layer) | ~33% |
+| ANN (Dense 128 -> 64 -> 10) | ~XX% |
+| **CNN (2x Conv2D + MaxPooling + Dropout)** | **~65.8%** |
+
+Perceptron and ANN flatten the image into 3072 numbers and lose spatial structure (edges, shapes, textures). The CNN keeps that structure, so it performs clearly better.
+
+## CNN Architecture
+
+```
+Rescaling(1/255)
+Conv2D(32, 3x3, ReLU) -> MaxPooling2D(2x2)
+Conv2D(64, 3x3, ReLU) -> MaxPooling2D(2x2)
+Flatten
+Dense(128, ReLU) -> Dropout(0.5)
+Dense(10, Softmax)
+```
+
+Optimizer: Adam, Loss: categorical cross-entropy, Epochs: 5, Batch size: 32
+
+## Tech Stack
+
+Python, TensorFlow/Keras, NumPy, Matplotlib, scikit-learn, FastAPI, Uvicorn, Pillow, HTML/CSS/JS
+
+## Run the App (no dataset needed)
+
 ```bash
+git clone https://github.com/shehrozaamir/cnn_based_cifar10.git
+cd cnn_based_cifar10
 pip install -r requirements.txt
+uvicorn main:app --reload
 ```
 
-### 2. Run the FastAPI Application
-```bash
-uvicorn app:app --reload --port 8000
-```
+Open `http://127.0.0.1:8000` in your browser and upload an image.
+API docs are available at `http://127.0.0.1:8000/docs`.
 
-### 3. Open in Browser
-- **Web UI**: [http://localhost:8000](http://localhost:8000)
-- **Interactive Swagger Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Health Check**: [http://localhost:8000/health](http://localhost:8000/health)
+The app only needs the trained model (`cnn_cifar10.keras`) and `class_names.pkl`, both included in the repo.
 
----
+## Retrain the Model
 
-## 🌐 Deploying to Render.com
-
-1. Initialize git and commit:
-   ```bash
-   git init
-   git add .
-   git commit -m "Deploy CIFAR-10 CNN FastAPI application"
+1. Download the dataset from Kaggle (link above).
+2. Arrange it as:
    ```
-2. Push your repository to **GitHub**.
-3. Go to [Render Dashboard](https://dashboard.render.com).
-4. Click **New +** -> **Web Service**.
-5. Connect your GitHub repository.
-6. Render will automatically detect `render.yaml` or you can configure:
-   - **Runtime**: `Python`
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn app:app --host 0.0.0.0 --port $PORT`
-   - **Environment Variable**: `PYTHON_VERSION = 3.11.9`
-7. Click **Create Web Service**!
+   train/
+     airplane/ automobile/ bird/ ... truck/
+   test/
+     airplane/ automobile/ bird/ ... truck/
+   ```
+3. Update the dataset paths in `CIFAR-10.py`, then run:
+   ```bash
+   python CIFAR-10.py
+   ```
+
+## API Example
+
+`POST /predict` with an image file:
+
+```json
+{
+  "class": "cat",
+  "confidence": 0.4543
+}
+```
+
+## Limitations
+
+- Images are resized to 32x32, so blurry or heavily stretched photos lower confidence.
+- Cat and dog are the most commonly confused classes.
+- Trained for only 5 epochs with a small CNN.
+
+## Future Improvements
+
+- Data augmentation (flip, rotation, zoom)
+- Deeper CNN with BatchNormalization
+- Transfer learning (e.g. MobileNetV2, ResNet)
+- Docker deployment
+
+## Author
+
+**Shehroz Aamir**: BSCS student, aspiring AI Engineer
+GitHub: [@shehrozaamir](https://github.com/shehrozaamir)
