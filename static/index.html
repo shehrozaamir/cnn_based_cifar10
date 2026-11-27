@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VisionAI - CIFAR-10 CNN Image Classifier</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  
+  <!-- FontAwesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  
+  <!-- External Modular Stylesheet -->
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="bg-grid"></div>
+
+  <div class="container">
+    <!-- Navbar / Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <div class="brand-text">
+          <h1>CIFAR-10 Vision AI</h1>
+          <p>Convolutional Neural Network (CNN) Image Classifier</p>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span class="badge-status">
+          <span class="status-dot"></span>
+          <span>CNN ENGINE READY</span>
+        </span>
+        <a href="/docs" target="_blank" class="badge-api">
+          <i class="fa-solid fa-code"></i> FastAPI Docs
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <div class="app-grid">
+      <!-- Left Column: Input Studio -->
+      <div class="glass-card">
+        <div class="card-title">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Image Input Studio</span>
+        </div>
+
+        <!-- Interactive Drag & Drop Area -->
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp" style="display: none;" />
+          <div class="dropzone-icon-wrap">
+            <i class="fa-solid fa-image"></i>
+          </div>
+          <h3>Upload Image for Neural Classification</h3>
+          <p>Drag & drop your picture here, or browse from computer</p>
+          <button type="button" class="btn-browse" onclick="document.getElementById('fileInput').click()">
+            <i class="fa-solid fa-folder-open"></i> Browse Files
+          </button>
+          <div>
+            <span class="dropzone-tip">
+              <i class="fa-regular fa-keyboard"></i> Tip: You can also press Ctrl+V to paste an image!
+            </span>
+          </div>
+        </div>
+
+        <!-- Image Preview Card (shown upon selection) -->
+        <div class="preview-container" id="previewContainer">
+          <div class="preview-split">
+            <!-- Original High-Res View -->
+            <div class="preview-box">
+              <div class="preview-box-title">
+                <span>Original Image</span>
+                <span class="tag" id="origDimBadge">High-Res</span>
+              </div>
+              <div class="img-frame">
+                <img id="previewImg" src="" alt="Selected Preview" />
+              </div>
+            </div>
+
+            <!-- CNN 32x32 Vision Simulation -->
+            <div class="preview-box">
+              <div class="preview-box-title">
+                <span>CNN Input Tensor</span>
+                <span class="tag" style="background: rgba(0, 229, 255, 0.2); color: #67e8f9;">32x32 Pixelated</span>
+              </div>
+              <div class="img-frame">
+                <canvas id="cifarCanvas" width="32" height="32"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="preview-info">
+            <span id="fileNameDisplay"><i class="fa-regular fa-file-image"></i> image.png</span>
+            <span id="fileSizeDisplay">-- KB</span>
+          </div>
+
+          <div class="action-row">
+            <button class="btn-predict" id="predictBtn">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Classify with CNN</span>
+            </button>
+            <button class="btn-reset" id="resetBtn" title="Clear selection">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Preset Quick Test Gallery -->
+        <div class="presets-wrap">
+          <div class="presets-title">
+            <span>⚡ Quick Test Categories (10 CIFAR-10 Classes)</span>
+            <span style="font-size: 10px; color: #64748b;">Click to test instant sample</span>
+          </div>
+          <div class="presets-grid" id="presetsGrid">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Neural Output & Probability Analysis -->
+      <div class="glass-card output-card">
+        <div class="card-title">
+          <i class="fa-solid fa-chart-simple"></i>
+          <span>Neural Feature Recognition</span>
+        </div>
+
+        <!-- State 1: Placeholder -->
+        <div class="placeholder-view" id="placeholderView">
+          <div class="radar-scanner">
+            <i class="fa-solid fa-network-wired"></i>
+          </div>
+          <h3>Awaiting Image Input</h3>
+          <p>Drop any picture or select a category preset on the left to extract convolutional feature maps.</p>
+        </div>
+
+        <!-- State 2: Processing Loader -->
+        <div class="loading-view" id="loadingView">
+          <div class="cnn-loader">
+            <div class="cnn-loader-ring"></div>
+            <div class="cnn-loader-ring"></div>
+            <div class="cnn-loader-ring"></div>
+          </div>
+          <h3 style="font-size: 18px; margin-bottom: 6px;">Analyzing Image Matrix...</h3>
+          <p style="font-size: 13px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace;">
+            Rescaling 32x32 -> Conv2D Filters -> Softmax Probabilities
+          </p>
+        </div>
+
+        <!-- State 3: Active Results -->
+        <div class="results-view" id="resultsView">
+          <!-- Top Classification Hero Card -->
+          <div class="hero-badge">
+            <div class="hero-avatar" id="heroEmoji">✈️</div>
+            <div class="hero-info">
+              <div class="hero-label">
+                <i class="fa-solid fa-crosshairs"></i> <span id="heroCertainty">Top Prediction</span>
+              </div>
+              <div class="hero-class" id="heroClassName">Airplane</div>
+              <div class="hero-desc" id="heroDesc">Aircraft / Jet / Propeller Plane</div>
+            </div>
+            <div class="hero-score">
+              <div class="confidence-number" id="heroScore">98.5%</div>
+              <div class="confidence-label">Confidence</div>
+              <div class="badge-latency" id="heroLatency">
+                <i class="fa-solid fa-bolt"></i> 14ms
+              </div>
+            </div>
+          </div>
+
+          <!-- Smart Diagnostic Note -->
+          <div class="insight-box" id="insightBox">
+            <i class="fa-solid fa-circle-info"></i>
+            <span id="insightText">High Confidence: Spatial features strongly correlate with aircraft contours.</span>
+          </div>
+
+          <!-- All 10 Class Probability Breakdown -->
+          <div style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 12px; font-family: 'JetBrains Mono', monospace; display: flex; justify-content: space-between;">
+            <span>Class Likelihood Distribution</span>
+            <span>Softmax %</span>
+          </div>
+
+          <div class="bars-container" id="barsContainer">
+            <!-- Dynamically generated bars for 10 classes -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Model Architecture Architecture Showcase -->
+    <div class="arch-card">
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-size: 13px; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px; font-family: 'JetBrains Mono', monospace;">
+          <i class="fa-solid fa-layer-group" style="color: var(--accent-cyan); margin-right: 6px;"></i>
+          Under The Hood: CNN Architecture Pipeline
+        </span>
+        <span style="font-size: 11px; color: #64748b; font-family: 'JetBrains Mono', monospace;">
+          Trained on CIFAR-10 Dataset (50,000 Samples)
+        </span>
+      </div>
+      <div class="arch-flow">
+        <div class="arch-node highlight">Input (32×32×3)</div>
+        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="arch-node">Conv2D (32, 3×3, ReLU)</div>
+        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="arch-node">MaxPool (2×2)</div>
+        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="arch-node">Conv2D (64, 3×3, ReLU)</div>
+        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="arch-node">MaxPool (2×2)</div>
+        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="arch-node">Flatten (2,304)</div>
+        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="arch-node">Dense (128, Dropout 0.5)</div>
+        <div class="arch-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+        <div class="arch-node highlight">Dense (10, Softmax)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Element -->
+  <div class="toast" id="toast">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <span id="toastMsg">Something went wrong</span>
+  </div>
+
+  <!-- External Modular JavaScript -->
+  <script src="/static/app.js"></script>
+</body>
+</html>

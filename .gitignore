@@ -1,0 +1,10 @@
+﻿train/
+test/
+data/
+*.npy
+*.zip
+__pycache__/
+*.pyc
+.venv/
+venv/
+.vscode/
